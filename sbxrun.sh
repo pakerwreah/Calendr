@@ -28,9 +28,6 @@ if [ ! -f "sbxenv.local.yaml" ]; then
     unset SBX_ENV_LOCAL
 fi
 
-# `sbx env run` creates and launches the agent,
-# but it breaks the clipboard, for some reason.
-
 SBX_KIT_BUILDER=sandbox \
     sbx env run \
     --detach \
@@ -40,6 +37,10 @@ SBX_KIT_BUILDER=sandbox \
     --env-arg name="$NAME" \
     --env-arg agent-kit="$AGENT_KIT" \
     sbxenv.yaml $SBX_ENV_LOCAL
+
+if [[ "$SBX_COPY_HOST_AGENT_CONFIG" == "true" ]]; then
+    sh ./sandbox/scripts/sbx-agent-config.sh "$NAME" "$AGENT"
+fi
 
 # This is to avoid losing the previous output when attaching to the sandbox.
 # If an MCP fails to load, it's just a warning, so it doesn't stop the script.

@@ -8,7 +8,7 @@ args:
 # These are only mounted at creation time
 # To add more paths later you can run:
 #
-#   sbx mount snakzy-mobile ../my-other-folder
+#   sbx mount <sandbox name> ../my-other-folder
 #
 additionalWorkspaces:
   - path: "${{ env.args.home }}/Downloads"
