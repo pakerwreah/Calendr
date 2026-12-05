@@ -1,0 +1,54 @@
+# syntax=docker/sandbox-kit:3
+#
+# Minimal fork without multiple agent contexts (breaks sbx 0.55.0)
+#
+# Source: https://hub.docker.com/r/sbx/github-ssh
+#
+# Issue: https://github.com/docker/sbx-releases/issues/932
+#
+schemaVersion: "3"
+displayName: GitHub SSH
+description: Pre-populates GitHub host keys so SSH operations work without interactive host verification prompts.
+kind: mixin
+version: 1.2.1
+
+build: |
+  FROM scratch
+  COPY known_hosts /usr/share/github-ssh/known_hosts
+
+capabilities:
+    - type: com.docker.sandbox/ssh-agent@1
+      config:
+        authenticate:
+            - git@github.com
+        phase: runtime
+        unrestricted: false
+    - type: com.docker.sandbox/network-policy@1
+      config:
+        runtime:
+            allow:
+                - github.com
+    - type: com.docker.sandbox/lifecycle@1
+      config:
+        install:
+            - command:
+                - bash
+                - -c
+                - |
+                  set -euo pipefail
+                  keys=/usr/share/github-ssh/known_hosts
+                  test -s "$keys"
+                  mkdir -p /home/agent/.ssh
+                  chmod 700 /home/agent/.ssh
+                  chown agent:agent /home/agent/.ssh
+                  touch /home/agent/.ssh/known_hosts
+                  # Append only missing keys; user entries survive create retries.
+                  while IFS= read -r key; do
+                    if ! grep -Fqx -- "$key" /home/agent/.ssh/known_hosts; then
+                      printf '%s\n' "$key" >> /home/agent/.ssh/known_hosts
+                    fi
+                  done < "$keys"
+                  chmod 644 /home/agent/.ssh/known_hosts
+                  chown agent:agent /home/agent/.ssh/known_hosts
+              description: Install the GitHub host keys shipped with this kit
+              user: "0"

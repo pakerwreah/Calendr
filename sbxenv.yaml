@@ -17,7 +17,7 @@ workspace: .
 
 kits:
   - ${{ env.args.agent-kit }}
-  - sbx/github-ssh
+  - ./sandbox/kit/github-ssh
 
 mcp:
   servers:
