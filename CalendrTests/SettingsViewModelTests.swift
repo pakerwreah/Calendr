@@ -46,6 +46,7 @@ class SettingsViewModelTests {
     var localStorageEventStatusItemFlashing: Bool? { localStorage.object(forKey: Prefs.eventStatusItemFlashing) as? Bool }
     var localStorageEventStatusItemAttentionStartAt5min: Bool? { localStorage.object(forKey: Prefs.eventStatusItemAttentionStartAt5min) as? Bool }
     var localStorageShowFullScreenEvent: Bool? { localStorage.object(forKey: Prefs.showFullScreenEvent) as? Bool }
+    var localStorageFullScreenEventAlertRange: NSNumber? { localStorage.object(forKey: Prefs.fullScreenEventAlertRange) as? NSNumber }
     var localStorageFullScreenEventTransparencyLevel: NSNumber? { localStorage.object(forKey: Prefs.fullScreenEventTransparencyLevel) as? NSNumber }
     var localStorageEventStatusItemTextScaling: NSNumber? { localStorage.object(forKey: Prefs.eventStatusItemTextScaling) as? NSNumber }
     var localStorageEventStatusItemLength: NSNumber? { localStorage.object(forKey: Prefs.eventStatusItemLength) as? NSNumber }
@@ -90,6 +91,7 @@ class SettingsViewModelTests {
         #expect(localStorageEventStatusItemFlashing == nil)
         #expect(localStorageEventStatusItemAttentionStartAt5min == nil)
         #expect(localStorageShowFullScreenEvent == nil)
+        #expect(localStorageFullScreenEventAlertRange == nil)
         #expect(localStorageFullScreenEventTransparencyLevel == nil)
         #expect(localStorageEventStatusItemTextScaling == nil)
         #expect(localStorageEventStatusItemLength == nil)
@@ -140,6 +142,7 @@ class SettingsViewModelTests {
         #expect(viewModel.eventStatusItemFlashing.lastValue() == false)
         #expect(viewModel.eventStatusItemAttentionStartAt5min.lastValue() == true)
         #expect(viewModel.showFullScreenEvent.lastValue() == false)
+        #expect(viewModel.fullScreenEventAlertRange.lastValue() == 0)
         #expect(viewModel.eventStatusItemLength.lastValue() == 18)
         #expect(viewModel.eventStatusItemDetectNotch.lastValue() == false)
         #expect(viewModel.eventStatusItemNotchLength.lastValue() == 6)
@@ -180,6 +183,7 @@ class SettingsViewModelTests {
         #expect(localStorageEventStatusItemFlashing == false)
         #expect(localStorageEventStatusItemAttentionStartAt5min == true)
         #expect(localStorageShowFullScreenEvent == false)
+        #expect(localStorageFullScreenEventAlertRange == 0)
         #expect(localStorageEventStatusItemLength == 18)
         #expect(localStorageEventStatusItemDetectNotch == false)
         #expect(localStorageEventStatusItemNotchLength == 6)
@@ -704,6 +708,32 @@ class SettingsViewModelTests {
 
         #expect(showFullScreenEvent == true)
         #expect(localStorageShowFullScreenEvent == true)
+    }
+
+    @Test func testChangeFullScreenEventAlertRange() {
+
+        localStorage.fullScreenEventAlertRange = 5
+
+        var range: Int?
+        var label: String?
+
+        viewModel.fullScreenEventAlertRange
+            .bind { range = $0 }
+            .disposed(by: disposeBag)
+
+        viewModel.fullScreenEventAlertRangeLabel
+            .bind { label = $0 }
+            .disposed(by: disposeBag)
+
+        #expect(range == 5)
+        #expect(label == "in 5 minutes")
+        #expect(localStorageFullScreenEventAlertRange == 5)
+
+        viewModel.fullScreenEventAlertRangeObserver.onNext(15)
+
+        #expect(range == 15)
+        #expect(label == "in 15 minutes")
+        #expect(localStorageFullScreenEventAlertRange == 15)
     }
 
     @Test func testChangeEventStatusItemLength() {

@@ -80,6 +80,7 @@ protocol EventListSettings: EventSettings {
 }
 
 protocol NextEventSettings: EventListSettings {
+    var isPresented: Observable<Bool> { get }
     var showEventStatusItem: Observable<Bool> { get }
     var showEventStatusItemTitle: Observable<Bool> { get }
     var hiddenEventStatusItemTitleCalendars: Observable<[String]> { get }
@@ -93,6 +94,7 @@ protocol NextEventSettings: EventListSettings {
     var eventStatusItemDetectNotch: Observable<Bool> { get }
     var eventStatusItemNotchLength: Observable<Int> { get }
     var showFullScreenEvent: Observable<Bool> { get }
+    var fullScreenEventAlertRange: Observable<Int> { get }
 }
 
 class SettingsViewModel:
@@ -147,6 +149,7 @@ class SettingsViewModel:
     let toggleEventStatusItemSound: AnyObserver<Bool>
     let toggleEventStatusItemAttentionStartAt5min: AnyObserver<Bool>
     let toggleFullScreenEvent: AnyObserver<Bool>
+    let fullScreenEventAlertRangeObserver: AnyObserver<Int>
     let eventStatusItemTextScalingObserver: AnyObserver<Double>
     let eventStatusItemLengthObserver: AnyObserver<Int>
     let toggleEventStatusItemDetectNotch: AnyObserver<Bool>
@@ -208,6 +211,8 @@ class SettingsViewModel:
     let eventStatusItemSound: Observable<Bool>
     let eventStatusItemAttentionStartAt5min: Observable<Bool>
     let showFullScreenEvent: Observable<Bool>
+    let fullScreenEventAlertRange: Observable<Int>
+    let fullScreenEventAlertRangeLabel: Observable<String>
     let eventStatusItemTextScaling: Observable<Double>
     let eventStatusItemLength: Observable<Int>
     let eventStatusItemDetectNotch: Observable<Bool>
@@ -330,6 +335,7 @@ class SettingsViewModel:
         toggleEventStatusItemSound = localStorage.rx.observer(for: \.eventStatusItemSound)
         toggleEventStatusItemAttentionStartAt5min = localStorage.rx.observer(for: \.eventStatusItemAttentionStartAt5min)
         toggleFullScreenEvent = localStorage.rx.observer(for: \.showFullScreenEvent)
+        fullScreenEventAlertRangeObserver = localStorage.rx.observer(for: \.fullScreenEventAlertRange)
         eventStatusItemTextScalingObserver = localStorage.rx.observer(for: \.eventStatusItemTextScaling)
         eventStatusItemLengthObserver = localStorage.rx.observer(for: \.eventStatusItemLength)
         toggleEventStatusItemDetectNotch = localStorage.rx.observer(for: \.eventStatusItemDetectNotch)
@@ -387,6 +393,7 @@ class SettingsViewModel:
         eventStatusItemSound = localStorage.rx.observe(\.eventStatusItemSound)
         eventStatusItemAttentionStartAt5min = localStorage.rx.observe(\.eventStatusItemAttentionStartAt5min)
         showFullScreenEvent = localStorage.rx.observe(\.showFullScreenEvent)
+        fullScreenEventAlertRange = localStorage.rx.observe(\.fullScreenEventAlertRange)
         eventStatusItemTextScaling = localStorage.rx.observe(\.eventStatusItemTextScaling)
         eventStatusItemLength = localStorage.rx.observe(\.eventStatusItemLength)
         eventStatusItemDetectNotch = localStorage.rx.observe(\.eventStatusItemDetectNotch)
@@ -477,6 +484,21 @@ class SettingsViewModel:
                 return Strings.Formatter.Date.Relative.in(
                     dateFormatter.string(
                         from: hours > 0 ? DateComponents(hour: hours) : DateComponents(minute: 30)
+                    )!
+                )
+            }
+            .share(replay: 1)
+
+        fullScreenEventAlertRangeLabel = fullScreenEventAlertRange
+            .repeat(when: calendarChangeObservable)
+            .map { minutes in
+                let dateFormatter = DateComponentsFormatter()
+                dateFormatter.calendar = dateProvider.calendar
+                dateFormatter.unitsStyle = .full
+
+                return Strings.Formatter.Date.Relative.in(
+                    dateFormatter.string(
+                        from: DateComponents(minute: minutes)
                     )!
                 )
             }

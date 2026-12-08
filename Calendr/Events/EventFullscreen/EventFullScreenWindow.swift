@@ -36,7 +36,7 @@ class EventFullScreenWindow: NSWindow {
     }
 
     func present(on screen: NSScreen) {
-        NSApp.windows.filter(\.isModalPanel).forEach { $0.close() }
+        // do not try to close modals here, the steppers can get stuck
         setFrame(screen.visibleFrame, display: true, animate: false)
         makeKeyAndOrderFront(nil)
     }

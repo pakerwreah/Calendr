@@ -139,6 +139,160 @@ class NextEventViewModelFullScreenTests {
         #expect(fullScreen != nil)
     }
 
+    @Test func testNextEvent_shouldPublishFullScreenAtConfiguredRange() {
+
+        dateProvider.now = .make(year: 2021, month: 1, day: 1, hour: 11, minute: 54, second: 59)
+        settings.toggleFullScreenEvent.onNext(true)
+        settings.fullScreenEventAlertRangeObserver.onNext(5)
+
+        let viewModel = makeViewModel(type: .event)
+        var fullScreen: EventFullScreenViewModel?
+        var publishedCount = 0
+
+        viewModel.fullScreenViewModel
+            .bind {
+                fullScreen = $0
+
+                if $0 != nil { publishedCount += 1 }
+            }
+            .disposed(by: disposeBag)
+
+        calendarService.changeEvents([
+            .make(
+                start: .make(year: 2021, month: 1, day: 1, hour: 12),
+                end: .make(year: 2021, month: 1, day: 1, hour: 13)
+            )
+        ])
+
+        #expect(fullScreen == nil)
+
+        dateProvider.add(1, .second)
+        scheduler.advance(1, .second)
+
+        #expect(fullScreen != nil)
+        #expect(publishedCount == 1)
+
+        let earlyAlert = fullScreen
+
+        dateProvider.add(5, .minute)
+        scheduler.advance(5, .minute)
+
+        #expect(fullScreen === earlyAlert)
+        #expect(publishedCount == 1)
+    }
+
+    @Test func testNextEvent_withZeroFullScreenRange_shouldPublishAtStart() {
+
+        dateProvider.now = .make(year: 2021, month: 1, day: 1, hour: 11, minute: 59, second: 59)
+        settings.toggleFullScreenEvent.onNext(true)
+
+        let viewModel = makeViewModel(type: .event)
+        var fullScreen: EventFullScreenViewModel?
+
+        viewModel.fullScreenViewModel
+            .bind { fullScreen = $0 }
+            .disposed(by: disposeBag)
+
+        calendarService.changeEvents([
+            .make(start: .make(year: 2021, month: 1, day: 1, hour: 12))
+        ])
+
+        #expect(fullScreen == nil)
+
+        dateProvider.add(1, .second)
+        scheduler.advance(1, .second)
+
+        #expect(fullScreen != nil)
+    }
+
+    @Test func testNextEvent_changingFullScreenRange_shouldUpdateAlert() {
+
+        dateProvider.now = .make(year: 2021, month: 1, day: 1, hour: 11, minute: 50)
+        settings.toggleFullScreenEvent.onNext(true)
+        settings.fullScreenEventAlertRangeObserver.onNext(5)
+
+        let viewModel = makeViewModel(type: .event)
+        var fullScreen: EventFullScreenViewModel?
+
+        viewModel.fullScreenViewModel
+            .bind { fullScreen = $0 }
+            .disposed(by: disposeBag)
+
+        calendarService.changeEvents([
+            .make(start: .make(year: 2021, month: 1, day: 1, hour: 12))
+        ])
+
+        #expect(fullScreen == nil)
+
+        settings.fullScreenEventAlertRangeObserver.onNext(10)
+
+        #expect(fullScreen != nil)
+
+        settings.fullScreenEventAlertRangeObserver.onNext(0)
+
+        #expect(fullScreen == nil)
+    }
+
+    @Test func testNextEvent_withSettingsPresented_shouldPublishLatestAlertWhenClosed() {
+
+        dateProvider.now = .make(year: 2021, month: 1, day: 1, hour: 11, minute: 55)
+        settings.toggleFullScreenEvent.onNext(true)
+        settings.fullScreenEventAlertRangeObserver.onNext(5)
+        settings.toggleIsPresented.onNext(true)
+
+        let viewModel = makeViewModel(type: .event)
+        var fullScreen: EventFullScreenViewModel?
+
+        viewModel.fullScreenViewModel
+            .bind { fullScreen = $0 }
+            .disposed(by: disposeBag)
+
+        calendarService.changeEvents([
+            .make(externalId: "1", start: .make(year: 2021, month: 1, day: 1, hour: 12), title: "Event 1")
+        ])
+
+        #expect(fullScreen == nil)
+
+        calendarService.changeEvents([
+            .make(externalId: "2", start: .make(year: 2021, month: 1, day: 1, hour: 12), title: "Event 2")
+        ])
+
+        #expect(fullScreen == nil)
+
+        settings.toggleIsPresented.onNext(false)
+
+        #expect(fullScreen?.title == "Event 2")
+    }
+
+    @Test func testNextEvent_endsWhileSettingsPresented_shouldNotPublishAlertWhenClosed() {
+
+        dateProvider.now = .make(year: 2021, month: 1, day: 1, hour: 11, minute: 55)
+        settings.toggleFullScreenEvent.onNext(true)
+        settings.fullScreenEventAlertRangeObserver.onNext(5)
+        settings.toggleIsPresented.onNext(true)
+
+        let viewModel = makeViewModel(type: .event)
+        var fullScreen: EventFullScreenViewModel?
+
+        viewModel.fullScreenViewModel
+            .bind { fullScreen = $0 }
+            .disposed(by: disposeBag)
+
+        calendarService.changeEvents([
+            .make(
+                start: .make(year: 2021, month: 1, day: 1, hour: 12),
+                end: .make(year: 2021, month: 1, day: 1, hour: 12, minute: 1)
+            )
+        ])
+
+        dateProvider.add(6, .minute)
+        scheduler.advance(6, .minute)
+
+        settings.toggleIsPresented.onNext(false)
+
+        #expect(fullScreen == nil)
+    }
+
     @Test func testNextEvent_isInProgress_isOverdueReminder_shouldNotPublishFullScreenViewModel() {
 
         settings.toggleFullScreenEvent.onNext(true)

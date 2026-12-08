@@ -39,6 +39,7 @@ enum Prefs {
     static let eventStatusItemTextScaling = "event_status_item_text_scaling"
 
     static let showFullScreenEvent = "event_status_item_full_screen"
+    static let fullScreenEventAlertRange = "event_status_item_full_screen_range"
     static let fullScreenEventTransparencyLevel = "full_screen_event_transparency_level"
 
     // Calendar
@@ -126,6 +127,7 @@ func registerDefaultPrefs(
         Prefs.eventStatusItemSound: false,
         Prefs.eventStatusItemAttentionStartAt5min: true,
         Prefs.showFullScreenEvent: false,
+        Prefs.fullScreenEventAlertRange: 0,
         Prefs.fullScreenEventTransparencyLevel: 2,
         Prefs.eventStatusItemTextScaling: 1.2,
         Prefs.eventStatusItemLength: 18,
@@ -304,6 +306,11 @@ extension LocalStorageProvider {
     @objc dynamic var showFullScreenEvent: Bool {
         get { bool(forKey: Prefs.showFullScreenEvent) }
         set { set(newValue, forKey: Prefs.showFullScreenEvent) }
+    }
+
+    @objc dynamic var fullScreenEventAlertRange: Int {
+        get { integer(forKey: Prefs.fullScreenEventAlertRange) }
+        set { set(newValue, forKey: Prefs.fullScreenEventAlertRange) }
     }
 
     @objc dynamic var fullScreenEventTransparencyLevel: Int {
