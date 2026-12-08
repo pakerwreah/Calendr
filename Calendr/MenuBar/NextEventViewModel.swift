@@ -42,6 +42,7 @@ private struct NextEvent: Equatable {
     let event: EventModel
     let grouped: [EventModel]
     let isInProgress: Bool
+    let isInFullscreenRange: Bool
 }
 
 class NextEventViewModel {
@@ -169,9 +170,18 @@ class NextEventViewModel {
             }
 
         let nextEventTickingObservable = Observable
-            .combineLatest(filteredEvents, overdueReminders, settings.eventStatusItemCheckRange)
+            .combineLatest(
+                filteredEvents,
+                overdueReminders,
+                settings.eventStatusItemCheckRange,
+                settings.fullScreenEventAlertRange
+            )
             .distinctUntilChanged(==)
-            .flatMapLatest { [dateProvider] events, overdue, hoursToCheck -> Observable<NextEvent?> in
+            .flatMapLatest {
+                [dateProvider] events,
+                overdue,
+                hoursToCheck,
+                fullScreenRange -> Observable<NextEvent?> in
 
                 Observable<Int>.interval(.seconds(1), scheduler: scheduler)
                     .void()
@@ -213,7 +223,26 @@ class NextEventViewModel {
                             granularity: .second
                         )
 
-                        return NextEvent(event: event, grouped: upcoming, isInProgress: isInProgress)
+                        let isInFullscreenRange = if isInProgress { true }
+                        else if fullScreenRange > 0, let start = dateProvider.calendar.date(
+                            byAdding: .minute,
+                            value: -fullScreenRange,
+                            to: event.start
+                        ) {
+                            dateProvider.calendar.isDate(
+                                now,
+                                greaterThanOrEqualTo: start,
+                                granularity: .minute
+                            )
+                        }
+                        else { false }
+
+                        return NextEvent(
+                            event: event,
+                            grouped: upcoming,
+                            isInProgress: isInProgress,
+                            isInFullscreenRange: isInFullscreenRange
+                        )
                     }
             }
             .share(replay: 1)
@@ -229,18 +258,29 @@ class NextEventViewModel {
                 settings.showFullScreenEvent
             )
             .distinctUntilChanged(
-                { next, isEnabled in
-                    (next?.event.externalId, next?.isInProgress, isEnabled)
+                { next, isFullScreenEnabled in
+                    (next?.event.externalId, next?.isInFullscreenRange, isFullScreenEnabled)
                 },
                 comparer: ==
             )
-            .flatMapLatest {
-                screenProvider.isLockedObservable.matching(false).take(1).map($0)
+            .flatMapLatest { data in
+                Observable.combineLatest(
+                    screenProvider.isLockedObservable,
+                    settings.isPresented
+                )
+                .filter { $0 == (false, false) }
+                .take(1)
+                .map(data)
             }
             .withLatestFrom(settings.forceLocalTimeZone) { ($0.0, $0.1, $1) }
-            .map { [actionCallback] next, isEnabled, forceLocalTimeZone in
+            .map { [actionCallback] next, isFullScreenEnabled, forceLocalTimeZone in
 
-                guard isEnabled, let next, next.isInProgress, let event = next.grouped.first else { return nil }
+                guard
+                    isFullScreenEnabled,
+                    let next,
+                    next.isInFullscreenRange,
+                    let event = next.grouped.first
+                else { return nil }
 
                 let isOverdue = dateProvider.calendar.isDate(
                     event.end,

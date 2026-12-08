@@ -11,6 +11,9 @@ import RxSwift
 
 class MockNextEventSettings: MockEventListSettings, NextEventSettings {
 
+    let isPresented: Observable<Bool>
+    let toggleIsPresented: AnyObserver<Bool>
+
     let toggleStatusItem: AnyObserver<Bool>
     let showEventStatusItem: Observable<Bool>
 
@@ -37,6 +40,9 @@ class MockNextEventSettings: MockEventListSettings, NextEventSettings {
     let toggleFullScreenEvent: AnyObserver<Bool>
     let showFullScreenEvent: Observable<Bool>
 
+    let fullScreenEventAlertRangeObserver: AnyObserver<Int>
+    let fullScreenEventAlertRange: Observable<Int>
+
     let eventStatusItemLengthObserver: AnyObserver<Int>
     let eventStatusItemLength: Observable<Int>
 
@@ -49,6 +55,7 @@ class MockNextEventSettings: MockEventListSettings, NextEventSettings {
     let eventStatusItemTextScaling: Observable<Double>
 
     init(
+        isPresented: Bool = false,
         showItem: Bool = true,
         showTitle: Bool = true,
         hiddenTitleCalendars: [String] = [],
@@ -58,6 +65,7 @@ class MockNextEventSettings: MockEventListSettings, NextEventSettings {
         sound: Bool = false,
         attentionStartAt5min: Bool = true,
         fullScreen: Bool = false,
+        fullScreenRange: Int = 0,
         textScaling: Double = 1,
         length: Int = 18,
         detectNotch: Bool = false,
@@ -66,6 +74,7 @@ class MockNextEventSettings: MockEventListSettings, NextEventSettings {
         showOverdueReminders: Bool = true,
         showAllDayDetails: Bool = true
     ) {
+        (self.isPresented, toggleIsPresented) = BehaviorSubject.pipe(value: isPresented)
         (showEventStatusItem, toggleStatusItem) = BehaviorSubject.pipe(value: showItem)
         (showEventStatusItemTitle, toggleEventStatusItemTitle) = BehaviorSubject.pipe(value: showTitle)
         (hiddenEventStatusItemTitleCalendars, hiddenEventStatusItemTitleCalendarsObserver) = BehaviorSubject.pipe(value: hiddenTitleCalendars)
@@ -75,6 +84,7 @@ class MockNextEventSettings: MockEventListSettings, NextEventSettings {
         (eventStatusItemSound, toggleEventStatusItemSound) = BehaviorSubject.pipe(value: sound)
         (eventStatusItemAttentionStartAt5min, toggleEventStatusItemAttentionStartAt5min) = BehaviorSubject.pipe(value: attentionStartAt5min)
         (showFullScreenEvent, toggleFullScreenEvent) = BehaviorSubject.pipe(value: fullScreen)
+        (fullScreenEventAlertRange, fullScreenEventAlertRangeObserver) = BehaviorSubject.pipe(value: fullScreenRange)
         (eventStatusItemLength, eventStatusItemLengthObserver) = BehaviorSubject.pipe(value: length)
         (eventStatusItemDetectNotch, toggleEventStatusItemDetectNotch) = BehaviorSubject.pipe(value: detectNotch)
         (eventStatusItemNotchLength, eventStatusItemNotchLengthObserver) = BehaviorSubject.pipe(value: notchLength)

@@ -412,6 +412,42 @@ class MainViewController: NSViewController {
         setUpCreateButton()
 
         setUpDateSuggestion()
+
+        setUpFullScreenAlerts()
+    }
+
+    private func setUpFullScreenAlerts() {
+        setUpFullScreenAlert(for: nextEventViewModel)
+        setUpFullScreenAlert(for: nextReminderViewModel)
+    }
+
+    private func setUpFullScreenAlert(for viewModel: NextEventViewModel) {
+
+        viewModel.fullScreenViewModel
+            .observe(on: MainScheduler.instance)
+            .flatMapLatest { vm -> Observable<Void> in
+                guard let vm, let screen = NSScreen.main else { return .empty() }
+
+                let window = EventFullScreenWindow(viewModel: vm)
+                var closed = false
+
+                let close: () -> Void = { [weak window] in
+                    guard !closed else { return }
+                    closed = true
+                    window?.close()
+                }
+
+                let dismiss = vm.onDismiss.subscribe(onNext: close)
+
+                window.present(on: screen)
+
+                return window.rx.deallocated.do(onDispose: {
+                    dismiss.dispose()
+                    close()
+                })
+            }
+            .subscribe()
+            .disposed(by: disposeBag)
     }
 
     private func setUpSearchInput() {

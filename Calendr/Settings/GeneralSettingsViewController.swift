@@ -38,6 +38,8 @@ class GeneralSettingsViewController: NSViewController, SettingsUI {
     private let nextEventSoundCheckbox = Checkbox(title: Strings.Settings.NextEvent.GrabAttention.sound)
     private let nextEventAttentionStartAt5minCheckbox = Checkbox(title: Strings.Settings.NextEvent.GrabAttention.startAt5min)
     private let nextEventFullScreenCheckbox = Checkbox(title: Strings.Settings.NextEvent.showFullScreenAlert)
+    private let nextEventFullScreenAlertRangeStepperLabel = Label()
+    private let nextEventFullScreenAlertRangeStepper = NSStepper()
 
     // Calendar
     private let firstWeekdayPrev = ImageButton(image: Icons.Settings.prev)
@@ -152,15 +154,28 @@ class GeneralSettingsViewController: NSViewController, SettingsUI {
         // Next event range
 
         nextEventRangeStepper.minValue = 0
-        nextEventRangeStepper.maxValue = 24 * 60
+        nextEventRangeStepper.maxValue = 24 * 7
         nextEventRangeStepper.valueWraps = false
         nextEventRangeStepper.refusesFirstResponder = true
         nextEventRangeStepper.focusRingType = .none
 
         nextEventRangeStepperLabel.font = .systemFont(ofSize: 13)
 
-        // Next event stack view
+        // Next event full screen alert range
+
+        nextEventFullScreenAlertRangeStepper.minValue = 0
+        nextEventFullScreenAlertRangeStepper.maxValue = 60
+        nextEventFullScreenAlertRangeStepper.valueWraps = false
+        nextEventFullScreenAlertRangeStepper.refusesFirstResponder = true
+        nextEventFullScreenAlertRangeStepper.focusRingType = .none
+
+        nextEventFullScreenAlertRangeStepperLabel.font = .systemFont(ofSize: 13)
+
         let showNextEventStack = NSStackView(views: [showNextEventCheckbox, .spacer, nextEventRangeStepperLabel, nextEventRangeStepper])
+
+        let nextEventFullScreenStack = NSStackView(
+            views: [nextEventFullScreenCheckbox, .spacer, nextEventFullScreenAlertRangeStepperLabel, nextEventFullScreenAlertRangeStepper]
+        )
 
         let grabAttentionStack = NSStackView(views: [nextEventFlashingCheckbox, nextEventSoundCheckbox, nextEventAttentionStartAt5minCheckbox])
             .with(distribution: .fillProportionally)
@@ -169,7 +184,7 @@ class GeneralSettingsViewController: NSViewController, SettingsUI {
         return NSStackView(views: [
             showNextEventStack,
             showNextEventTitleCheckbox,
-            nextEventFullScreenCheckbox,
+            nextEventFullScreenStack,
             nextEventIgnoreMaybeCheckbox,
             .spacer(height: 0),
             nextEventGrabAttentionLabel,
@@ -383,6 +398,8 @@ class GeneralSettingsViewController: NSViewController, SettingsUI {
             observer: viewModel.toggleFullScreenEvent
         )
         .disposed(by: disposeBag)
+
+        setUpFullScreenEventAlertRangeStepper()
     }
 
     private func setUpNextEventRangeStepper() {
@@ -402,6 +419,26 @@ class GeneralSettingsViewController: NSViewController, SettingsUI {
 
         viewModel.eventStatusItemCheckRangeLabel
             .bind(to: nextEventRangeStepperLabel.rx.text)
+            .disposed(by: disposeBag)
+    }
+
+    private func setUpFullScreenEventAlertRangeStepper() {
+
+        let rangeStepperProperty = nextEventFullScreenAlertRangeStepper.rx.controlProperty(
+            getter: \.integerValue,
+            setter: { $0.integerValue = $1 }
+        )
+
+        viewModel.fullScreenEventAlertRange
+            .bind(to: rangeStepperProperty)
+            .disposed(by: disposeBag)
+
+        rangeStepperProperty
+            .bind(to: viewModel.fullScreenEventAlertRangeObserver)
+            .disposed(by: disposeBag)
+
+        viewModel.fullScreenEventAlertRangeLabel
+            .bind(to: nextEventFullScreenAlertRangeStepperLabel.rx.text)
             .disposed(by: disposeBag)
     }
 

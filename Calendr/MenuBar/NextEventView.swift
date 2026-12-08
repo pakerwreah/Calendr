@@ -124,32 +124,6 @@ class NextEventView: NSView {
             .track(with: updateSubject)
             .bind(to: rx.isHidden)
             .disposed(by: disposeBag)
-
-        viewModel.fullScreenViewModel
-            .observe(on: MainScheduler.instance)
-            .flatMapLatest { vm -> Observable<Void> in
-                guard let vm, let screen = NSScreen.main else { return .empty() }
-
-                let window = EventFullScreenWindow(viewModel: vm)
-                var closed = false
-
-                let close: () -> Void = { [weak window] in
-                    guard !closed else { return }
-                    closed = true
-                    window?.close()
-                }
-
-                let dismiss = vm.onDismiss.subscribe(onNext: close)
-
-                window.present(on: screen)
-
-                return window.rx.deallocated.do(onDispose: {
-                    dismiss.dispose()
-                    close()
-                })
-            }
-            .subscribe()
-            .disposed(by: disposeBag)
     }
 
     required init?(coder: NSCoder) {
