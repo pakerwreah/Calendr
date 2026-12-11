@@ -129,8 +129,12 @@ class EventViewModel {
             isCompleted
                 .debounce(.microseconds(600), scheduler: scheduler)
                 .filter { $0 != wasCompleted }
-                .flatMapFirst {
+                .flatMapFirst { [completeTapped] in
                     calendarService.completeReminder(id: event.id, complete: $0)
+                        .catch { _ in
+                            completeTapped.onNext(())
+                            return .empty()
+                        }
                 }
                 .subscribe()
                 .disposed(by: disposeBag)

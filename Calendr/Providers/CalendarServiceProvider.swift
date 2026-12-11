@@ -368,21 +368,45 @@ class CalendarServiceProvider: CalendarServiceProviding {
     func completeReminder(id: String, complete: Bool) -> Completable {
 
         Completable.create { [store] observer in
+
+            guard let reminder = store.calendarItem(withIdentifier: id) as? EKReminder else {
+                observer(.error(.unexpected("🔥 Not a reminder")))
+                return Disposables.create()
+            }
+
             do {
-                guard let reminder = store.calendarItem(withIdentifier: id) as? EKReminder else {
-                    throw .unexpected("🔥 Not a reminder")
-                }
                 reminder.isCompleted = complete
                 try store.save(reminder, commit: true)
                 observer(.completed)
             } catch {
                 observer(.error(error))
+
+                Task { @MainActor in
+                    self.tryRecoverFromReminderCompletionError(error as NSError, reminder)
+                }
             }
 
             return Disposables.create()
         }
         .subscribe(on: ConcurrentDispatchQueueScheduler(qos: .userInteractive))
         .observe(on: MainScheduler.instance)
+    }
+
+    @MainActor
+    func tryRecoverFromReminderCompletionError(_ error: NSError, _ reminder: EKReminder) {
+        guard
+            error.domain == "com.apple.reminderkit", error.code == -1000,
+            let remReminder = try? REMReminder(from: reminder),
+            let attachment = remReminder.attachments.first
+        else { return }
+
+        let alert = NSAlert()
+        alert.alertStyle = .critical
+        alert.messageText = "Due to a weird limitation we need access to this reminder's attachments."
+        alert.informativeText = "Please authorize it and try to complete the reminder again."
+        alert.runModal()
+
+        workspace.open(attachment)
     }
 
     func rescheduleReminder(id: String, to date: Date, isAllDay: Bool) -> Completable {
@@ -789,7 +813,7 @@ private extension EventModel {
             timeZone: calendar.isSubscribed || calendar.isDelegate ? nil : reminder.timeZone,
             hasRecurrenceRules: reminder.hasRecurrenceRules,
             priority: .init(from: reminder.priority),
-            attachments: reminder.attachments, // not worth it (private api)
+            attachments: remReminder?.attachments ?? [],
             flagged: remReminder?.flagged ?? false,
             tags: remReminder?.tags ?? []
         )
@@ -804,6 +828,7 @@ private struct REMReminder {
     let url: URL?
     let flagged: Bool
     let tags: [String]
+    let attachments: [Attachment]
 
     init(from ekrem: EKReminder) throws {
         let object = try ekrem.safeValue(forKey: "persistentObject") as NSObject
@@ -819,9 +844,9 @@ private struct REMReminder {
 
         self.url = try? attachments?.first { $0.className == "REMURLAttachment" }?.safeValue(forKey: "url")
 
-        // We could technically also get all "REMImageAttachment" here,
-        // but they are stored in a folder different than regular EventKit attachments,
-        // so we would have to ask the user for another permission.
+        self.attachments = attachments?
+            .filter { ["REMFileAttachment", "REMImageAttachment"].contains($0.className) }
+            .compactMap(Attachment.init(fromReminder:)) ?? []
     }
 }
 

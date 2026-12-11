@@ -99,7 +99,7 @@ extension WorkspaceServiceProviding {
         var isStale = true
         var resolvedURL: URL?
 
-        if let bookmarkData = localStorage.attachmentsBookmark {
+        if let bookmarkData = attachment.bookmarkData(using: localStorage) {
             resolvedURL = try? URL(
                 resolvingBookmarkData: bookmarkData,
                 options: .withSecurityScope,
@@ -114,17 +114,14 @@ extension WorkspaceServiceProviding {
                 let urlToOpen = resolvedURL.appendingPathComponent(relativePath)
 
                 if !open(urlToOpen) {
-                    localStorage.attachmentsBookmark = nil
+                    attachment.setBookmarkData(nil, using: localStorage)
                 }
             }
             return
         }
 
-        let directoryURL = URL(fileURLWithPath: NSHomeDirectory())
-            .appendingPathComponent("Library/Group Containers/group.com.apple.calendar/Attachments")
-
         let panel = NSOpenPanel()
-        panel.directoryURL = directoryURL
+        panel.directoryURL = attachment.directoryURL
         panel.canChooseFiles = false
         panel.canChooseDirectories = true
         panel.allowsMultipleSelection = false
@@ -140,16 +137,18 @@ extension WorkspaceServiceProviding {
             defer { url.stopAccessingSecurityScopedResource() }
 
             do {
-                localStorage.attachmentsBookmark = try url.bookmarkData(
+                guard open(localURL) else { return }
+
+                let bookmarkData = try url.bookmarkData(
                     options: .withSecurityScope,
                     includingResourceValuesForKeys: nil,
                     relativeTo: nil
                 )
+
+                attachment.setBookmarkData(bookmarkData, using: localStorage)
             } catch {
                 print("Failed to create bookmark: \(error)")
             }
-
-            _ = self.open(localURL)
         }
 
         panel.makeKeyAndOrderFront(nil)

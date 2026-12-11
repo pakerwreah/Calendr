@@ -88,7 +88,9 @@ enum Prefs {
     static let autoCheckForUpdates = "auto_check_for_updates"
 
     // Security Scope Bookmarks
-    static let attachmentsBookmark = "attachments_folder_bookmark"
+    static let legacyAttachmentsBookmark = "attachments_folder_bookmark"
+    static let attachmentsBookmarkForEvents = "attachments_folder_bookmark_for_events"
+    static let attachmentsBookmarkForReminders = "attachments_folder_bookmark_for_reminders"
     static let installationBookmark = "installation_bookmark"
 
     // System
@@ -103,6 +105,7 @@ func registerDefaultPrefs(
     let eventTitleParserLanguage = EventTitleParserLanguage(preferredLocalizations: preferredLocalizations)
 
     migrateStatusItemBackgroundStyle(in: localStorage)
+    migrateAttachmentsBookmark(in: localStorage)
 
     localStorage.register(defaults: [
         // Menu Bar
@@ -190,6 +193,14 @@ private func migrateStatusItemBackgroundStyle(in localStorage: LocalStorageProvi
 
     localStorage.statusItemBackgroundStyle = StatusItemBackgroundStyle.opaque.rawValue
     localStorage.removeObject(forKey: Prefs.legacyStatusItemBackgroundEnabled)
+}
+
+private func migrateAttachmentsBookmark(in localStorage: LocalStorageProvider) {
+
+    guard let data = localStorage.data(forKey: Prefs.legacyAttachmentsBookmark) else { return }
+
+    localStorage.attachmentsBookmarkForEvents = data
+    localStorage.removeObject(forKey: Prefs.legacyAttachmentsBookmark)
 }
 
 extension LocalStorageProvider {
@@ -524,9 +535,14 @@ extension LocalStorageProvider {
     }
 
     // Security Scope Bookmarks
-    @objc dynamic var attachmentsBookmark: Data? {
-        get { data(forKey: Prefs.attachmentsBookmark) }
-        set { set(newValue, forKey: Prefs.attachmentsBookmark) }
+    @objc dynamic var attachmentsBookmarkForEvents: Data? {
+        get { data(forKey: Prefs.attachmentsBookmarkForEvents) }
+        set { set(newValue, forKey: Prefs.attachmentsBookmarkForEvents) }
+    }
+
+    @objc dynamic var attachmentsBookmarkForReminders: Data? {
+        get { data(forKey: Prefs.attachmentsBookmarkForReminders) }
+        set { set(newValue, forKey: Prefs.attachmentsBookmarkForReminders) }
     }
 
     @objc dynamic var installationBookmark: Data? {
