@@ -15,9 +15,9 @@ struct ChineseCalendarCellPlugin: CalendarCellPlugin {
     let replaceHoliday = true
     let spacing: CGFloat? = 1
 
-    init(for date: Date, holidays: [String]) {
+    init(for date: Date, holidays: [String], timeZone: TimeZone) {
 
-        guard let lunarDate = ChineseLunarDate(from: date) else { return }
+        guard let lunarDate = ChineseLunarDate(from: date, timeZone: timeZone) else { return }
 
         font = .systemFont(
             ofSize: Contants.fontSize,

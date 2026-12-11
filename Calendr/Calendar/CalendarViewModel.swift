@@ -237,7 +237,8 @@ class CalendarViewModel {
                     if showLunarCalendar {
                         return ChineseCalendarCellPlugin(
                             for: vm.date,
-                            holidays: dateHolidays.map(\.title)
+                            holidays: dateHolidays.map(\.title),
+                            timeZone: dateProvider.calendar.timeZone
                         )
                     }
                     return nil
