@@ -13,50 +13,55 @@ import Testing
 
 @Suite class ChineseLunarCalendarTests {
     
-    let calendar = Calendar(identifier: .gregorian)
-    
     @Test func testLunarDayFormatting() {
         // Test various known dates and their lunar equivalents
         // 2026-02-17 is the first day of the Chinese New Year (Year of the Horse)
         let date1: Date = .make(year: 2026, month: 2, day: 17)
-        let lunar1 = ChineseLunarDate(from: date1)?.text
-        #expect(lunar1 == "正月") // First day of first month shows month name
-        
+        let lunar1 = makeLunarDate(from: date1)
+        #expect(lunar1?.text == "正月") // First day of first month shows month name
+        #expect(lunar1?.fullText == "正月初一")
+
         // 2026-02-18 is the second day of the first lunar month
         let date2: Date = .make(year: 2026, month: 2, day: 18)
-        let lunar2 = ChineseLunarDate(from: date2)?.text
-        #expect(lunar2 == "初二")
-        
+        let lunar2 = makeLunarDate(from: date2)
+        #expect(lunar2?.text == "初二")
+        #expect(lunar2?.fullText == "正月初二")
+
         // 2026-02-26 is the tenth day of the first lunar month
         let date3: Date = .make(year: 2026, month: 2, day: 26)
-        let lunar3 = ChineseLunarDate(from: date3)?.text
-        #expect(lunar3 == "初十")
-        
+        let lunar3 = makeLunarDate(from: date3)
+        #expect(lunar3?.text == "初十")
+        #expect(lunar3?.fullText == "正月初十")
+
         // 2026-03-08 is the twentieth day of the first lunar month
         let date4: Date = .make(year: 2026, month: 3, day: 8)
-        let lunar4 = ChineseLunarDate(from: date4)?.text
-        #expect(lunar4 == "二十")
+        let lunar4 = makeLunarDate(from: date4)
+        #expect(lunar4?.text == "二十")
+        #expect(lunar4?.fullText == "正月二十")
     }
 
     @Test func testLunarMonthNames() {
         // Test the first day of different lunar months
         // 2026-03-19 is the first day of the second lunar month
         let date1: Date = .make(year: 2026, month: 3, day: 19)
-        let lunar1 = ChineseLunarDate(from: date1)?.text
-        #expect(lunar1 == "二月")
-        
+        let lunar1 = makeLunarDate(from: date1)
+        #expect(lunar1?.text == "二月")
+        #expect(lunar1?.fullText == "二月初一")
+
         // 2026-04-17 is the first day of the third lunar month
         let date2: Date = .make(year: 2026, month: 4, day: 17)
-        let lunar2 = ChineseLunarDate(from: date2)?.text
-        #expect(lunar2 == "三月")
+        let lunar2 = makeLunarDate(from: date2)
+        #expect(lunar2?.text == "三月")
+        #expect(lunar2?.fullText == "三月初一")
     }
     
     @Test func testLeapMonthFormatting() {
         // 2023 has a leap second month (闰二月)
         // 2023-03-22 is the first day of the leap second month
         let date: Date = .make(year: 2023, month: 3, day: 22)
-        let lunar = ChineseLunarDate(from: date)?.text
-        #expect(lunar == "闰二月")
+        let lunar = makeLunarDate(from: date)
+        #expect(lunar?.text == "闰二月")
+        #expect(lunar?.fullText == "闰二月初一")
     }
     
     @Test func testLunarCalendarInViewModel_withLunarCalendarEnabled() {
@@ -188,11 +193,22 @@ import Testing
         #expect(vm.plugin?.replaceHoliday == true)
     }
 
+    private func makeLunarDate(from date: Date) -> ChineseLunarDate? {
+        ChineseLunarDate(
+            from: date,
+            timeZone: .utc
+        )
+    }
+
     private func makePlugin(
         for date: Date,
         holidays: [String] = []
     ) -> ChineseCalendarCellPlugin {
-        ChineseCalendarCellPlugin(for: date, holidays: holidays)
+        ChineseCalendarCellPlugin(
+            for: date,
+            holidays: holidays,
+            timeZone: .utc
+        )
     }
 
     private func makeViewModel(
@@ -209,10 +225,11 @@ import Testing
             events: events.map { .make(title: $0) },
             isHoliday: !holidays.isEmpty,
             dotsStyle: .none,
-            calendar: calendar,
+            calendar: .gregorian,
             plugin: ChineseCalendarCellPlugin(
                 for: date,
-                holidays: holidays
+                holidays: holidays,
+                timeZone: .utc
             ).eraseToAnyPlugin()
         )
     }

@@ -21,8 +21,10 @@ struct ChineseLunarDate: Equatable {
 
 extension ChineseLunarDate {
 
-    init?(from date: Date) {
-        let components = chineseCalendar.dateComponents([.year, .month, .day, .isLeapMonth], from: date)
+    init?(from date: Date, timeZone: TimeZone) {
+        let components = chineseCalendar
+            .with(timeZone: timeZone)
+            .dateComponents([.year, .month, .day, .isLeapMonth], from: date)
 
         guard let month = components.month, let day = components.day else {
             return nil

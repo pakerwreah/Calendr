@@ -91,7 +91,10 @@ class StatusItemViewModel {
                     } else {
                         formatter.string(from: dateProvider.now)
                     }
-                    if showLunar, let lunar = ChineseLunarDate(from: dateProvider.now)?.fullText {
+                    if showLunar, let lunar = ChineseLunarDate(
+                        from: dateProvider.now,
+                        timeZone: dateProvider.calendar.timeZone
+                    )?.fullText {
                         text = text.isEmpty ? lunar : text + " " + lunar
                     }
                     return text.isEmpty ? "???" : text
