@@ -189,7 +189,7 @@ class MainViewController: NSViewController {
             doubleClickObserver: mainViewModel.openCalendarDateObserver
         )
 
-        titleLabel = HeaderTitleButton(scaling: calendarViewModel.textScaling)
+        titleLabel = TitleButton(scaling: calendarViewModel.textScaling)
 
         let eventListEventsObservable = calendarViewModel.eventListObservable
             .debounce(.milliseconds(50), scheduler: MainScheduler.instance)
@@ -1208,14 +1208,5 @@ private extension NSMenu {
             // this is a blocking operation
             self.popUp(positioning: nil, at: .init(x: 0, y: offsetY), in: view)
         }
-    }
-}
-
-private class HeaderTitleButton: TitleButton {
-
-    override var intrinsicContentSize: NSSize {
-        var size = super.intrinsicContentSize
-        size.width -= 12 // remove default padding
-        return size
     }
 }

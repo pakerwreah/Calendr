@@ -36,6 +36,10 @@ class TitleButton: NSButton {
     }
 
     private func setUpLayout() {
+        controlSize = .mini
+        if #available(macOS 26.0, *) {
+            prefersCompactControlSizeMetrics = true
+        }
         setContentHuggingPriority(.fittingSizeCompression, for: .horizontal)
         refusesFirstResponder = true
     }
