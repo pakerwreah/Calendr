@@ -69,7 +69,7 @@ class Label: NSTextField {
         Observable
             .combineLatest(baseFont, scaling)
             .map { font, scaling in
-                font.withSize(font.pointSize * scaling)
+                font.resized(to: font.pointSize * scaling)
             }
             .bind { [weak self] in
                 self?.setFont($0)
