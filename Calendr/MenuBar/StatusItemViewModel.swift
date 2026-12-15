@@ -164,7 +164,7 @@ class StatusItemViewModel {
             }
 
             let title = text.isEmpty ? nil : NSAttributedString(string: text, attributes: [
-                .font: NSFont.systemFont(ofSize: (10 * textScaling).rounded(to: 0.5), weight: .medium),
+                .font: NSFont.monospacedDigitSystemFont(ofSize: (10 * textScaling).rounded(to: 0.5), weight: .medium),
                 .baselineOffset: 2
             ])
 

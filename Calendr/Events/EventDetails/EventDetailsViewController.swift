@@ -769,7 +769,7 @@ private extension NSFont {
     static let xsmall = systemFont(ofSize: 10)
 
     static func scaled(_ font: NSFont) -> NSFont {
-        font.withSize(font.pointSize * Scaling.current)
+        font.resized(to: font.pointSize * Scaling.current)
     }
 }
 

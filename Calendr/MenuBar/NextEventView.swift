@@ -32,9 +32,18 @@ class NextEventView: NSView {
 
         let scaling = viewModel.textScaling.track(with: updateSubject)
 
-        let font = NSFont.systemFont(ofSize: 10)
-        nextEventTitle = Label(font: font, scaling: scaling)
-        nextEventTime = Label(font: font, scaling: scaling)
+        nextEventTitle = Label(
+            font: .systemFont(ofSize: Constants.fontSize),
+            scaling: scaling
+        )
+
+        nextEventTime = Label(
+            font: .monospacedDigitSystemFont(
+                ofSize: Constants.fontSize,
+                weight: .regular
+            ),
+            scaling: scaling
+        )
 
         super.init(frame: .zero)
 
@@ -170,5 +179,6 @@ private extension Reactive where Base: CALayer {
 
 private enum Constants {
 
+    static let fontSize: CGFloat = 10
     static let height: CGFloat = 20
 }
